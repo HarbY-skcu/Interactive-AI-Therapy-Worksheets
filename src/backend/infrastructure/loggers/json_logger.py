@@ -1,6 +1,6 @@
 import atexit
 import json
-import logging
+import logging, logging.config
 import pathlib
 
 
