@@ -1,3 +1,4 @@
+import asyncio
 import os
 from typing import Annotated
 
@@ -52,6 +53,8 @@ async def login_user(
     found_user.user_id,
     found_user.user_type
   )
+
+  await asyncio.create_task(user_database.set_credentials(token, found_user.user_id))
 
   return {
     "token": token,

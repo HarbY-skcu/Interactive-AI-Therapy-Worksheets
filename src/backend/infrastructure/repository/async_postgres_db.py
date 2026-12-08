@@ -3,6 +3,7 @@ from sqlalchemy import select, insert
 from sqlalchemy.orm import sessionmaker
 
 from backend.domain.Ports.repository import CheckLoginRepository
+from backend.models.data_models.token_model import Credentials
 from backend.models.domain_models.user_identity import UserInformation
 from backend.models.data_models.base_model import Base
 from backend.models.data_models.user_model import User
@@ -94,3 +95,30 @@ class AsyncPostgresDatabase:
       user_type = user.user_type,
       user_id = user.user_id,
     )
+
+  async def set_credentials(
+    self,
+    token: str,
+    user_id: str,
+  ) -> None:
+    async with self.session_maker() as session:
+      stmt = insert(Credentials).values(
+        user_id = user_id,
+        token = token
+      )
+      await session.execute(stmt)
+      await session.commit()
+
+  async def check_for_token(
+    self,
+    token: str
+  ) -> bool:
+    async with self.session_maker() as session:
+      stmt = select(Credentials).where(
+        Credentials.token == token
+      )
+      result = await session.scalar(stmt)
+    if result is None:
+      return False
+    else:
+      return True

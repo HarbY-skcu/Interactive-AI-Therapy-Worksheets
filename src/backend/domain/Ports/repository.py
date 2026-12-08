@@ -34,3 +34,18 @@ class CheckLoginRepository(Protocol):
     email: str,
   ) -> UserInformation | None:
     pass
+
+  async def set_credentials(
+    self,
+    token: str,
+    user_id: str
+  ) -> None:
+    pass
+
+class CredentialsRepository(Protocol):
+  async def check_for_token(
+    self,
+    token: str,
+  ) -> bool:
+    pass
+

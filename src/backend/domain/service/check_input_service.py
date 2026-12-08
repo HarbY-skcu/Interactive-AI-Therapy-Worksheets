@@ -9,7 +9,15 @@ import dotenvx
 
 dotenvx.load_dotenv("src/backend/config.env")
 
-EMAIL_PATTERN = r'''[a-zA-Z0-9_+-]+(?:\.[a-zA-Z0-9_+-]+)*@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*\.[a-zA-Z]{2,}'''
+# Local part: dot-separated atoms, or a quoted string (straight or curly quotes)
+_LOCAL_PART = r'''(?:[a-zA-Z0-9_+-]+(?:\.[a-zA-Z0-9_+-]+)*|["“][a-zA-Z0-9_+.-]+["”])'''
+_OCTET = r'''(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)'''
+_IPV4 = rf'''{_OCTET}(?:\.{_OCTET}){{3}}'''
+# Labels cannot start or end with a hyphen
+_LABEL = r'''[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?'''
+# "web" is rejected by name: a regex cannot tell which top-level domains exist
+_HOSTNAME = rf'''(?:{_LABEL}\.)+(?!(?i:web)$)[a-zA-Z]{{2,}}'''
+EMAIL_PATTERN = rf'''{_LOCAL_PART}@(?:{_HOSTNAME}|{_IPV4}|\[{_IPV4}\])'''
 # Password max is 72: bcrypt rejects longer input, and the allowed charset is ASCII (1 char = 1 byte)
 PASSWORD_PATTERN = r'''(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,72}'''
 USER_TYPES = ("client", "therapist", "admin")
