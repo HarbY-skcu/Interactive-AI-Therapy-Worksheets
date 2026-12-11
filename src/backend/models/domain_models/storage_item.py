@@ -1,0 +1,21 @@
+from dataclasses import dataclass
+from datetime import datetime
+from typing import runtime_checkable, Protocol
+
+
+@runtime_checkable
+class UploadableStream(Protocol):
+	def read(self, size: int = -1, /) -> bytes:
+		...
+
+@dataclass(frozen=True)
+class Item:
+	item_name: str | None
+	item_url: str
+	time_created: datetime
+
+@dataclass(frozen=True)
+class Template(Item):
+	thumbnail_url: str
+	description: str = ""
+
