@@ -1,6 +1,7 @@
 from dataclasses import dataclass
-from typing import Callable
-from backend.models.domain_models.worksheet_topics import Rules, Topic
+from typing import Callable, Generic, TypeVar
+
+T = TypeVar("T")
 
 
 @dataclass(frozen=True)
@@ -13,10 +14,10 @@ class PromptSection:
 		return self.text.format(**values).strip()
 
 @dataclass(frozen=True)
-class GatedPrompt:
+class GatedPrompt(Generic[T]):
 	section: PromptSection
-	conditions: Callable[[Topic], bool] = lambda c: True
-	values: Callable[[Topic], list[dict]] = lambda c: [{}]
+	conditions: Callable[[T], bool] = lambda c: True
+	values: Callable[[T], list[dict]] = lambda c: [{}]
 
 @dataclass(frozen=True)
 class ResolvedPrompt:

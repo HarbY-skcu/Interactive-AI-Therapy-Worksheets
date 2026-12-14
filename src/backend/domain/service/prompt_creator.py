@@ -1,12 +1,11 @@
-from typing import Tuple, List
+from typing import Sequence, List
 
-from backend.models.domain_models.prompt_templates import GatedPrompt, ResolvedPrompt, CompletedPrompt
-from backend.models.domain_models.worksheet_topics import Rules
+from backend.models.domain_models.prompt_templates import GatedPrompt, ResolvedPrompt, CompletedPrompt, T
 
 
 def resolve_gated_prompts(
-	config: Rules,
-	gates: Tuple[GatedPrompt, ...]
+	config: T,
+	gates: Sequence[GatedPrompt[T]]
 ) -> List[ResolvedPrompt]:
 	resolved = list()
 	for gate in gates:

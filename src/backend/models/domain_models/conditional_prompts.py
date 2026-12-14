@@ -1,4 +1,4 @@
-from prompt_templates import (
+from backend.models.domain_models.prompt_templates import (
 	WORKSHEET_PROMPT,
 	WORKSHEET_QUESTION_GENERATION_INSTRUCTIONS,
 	TOPIC_AND_RULES,
@@ -7,15 +7,17 @@ from prompt_templates import (
 	CLIENT_RESOURCE_REFERENCES,
 	GatedPrompt
 )
+from backend.models.domain_models.worksheet_topics import Topic, WorksheetResources
 
-RULES = {
-	"initial": GatedPrompt(
-		WORKSHEET_PROMPT
-	),
-	"question_gen_inst": GatedPrompt(
-		WORKSHEET_QUESTION_GENERATION_INSTRUCTIONS,
-	),
-	"topic_and_rules": GatedPrompt(
+# Static sections: no context needed, resolve with config=None.
+PREAMBLE_RULES: tuple[GatedPrompt[None], ...] = (
+	GatedPrompt(WORKSHEET_PROMPT),
+	GatedPrompt(WORKSHEET_QUESTION_GENERATION_INSTRUCTIONS),
+)
+
+# Resolved once per Topic.
+TOPIC_RULES: tuple[GatedPrompt[Topic], ...] = (
+	GatedPrompt(
 		TOPIC_AND_RULES,
 		conditions = lambda c:
 		0 < c.rules.number_of_questions <= 10 and
@@ -24,34 +26,29 @@ RULES = {
 		[{
 			"description": c.description,
 			"question_count": c.rules.number_of_questions,
+			"topic_overlap": c.rules.topic_overlap,
 			"interactivity": c.rules.interactivity,
 			"interactive_limit": c.rules.interaction_limit,
 			"draw_from_previous_questions": c.rules.draw_from_previous_questions,
 		}]
 	),
-	"template_instructions": GatedPrompt(
+)
+
+# Resolved once per worksheet.
+RESOURCE_RULES: tuple[GatedPrompt[WorksheetResources], ...] = (
+	GatedPrompt(
 		TEMPLATE_INSTRUCTIONS,
-		conditions = lambda c:
-		c.resource_name,
-		values = lambda c:
-		[{"template_name": c.resource_name}]
+		conditions = lambda r: bool(r.template_name),
+		values = lambda r: [{"template_name": r.template_name}]
 	),
-	"question_resources": GatedPrompt(
+	GatedPrompt(
 		SUBMITTED_RESOURCES,
-		conditions = lambda c:
-		c.resource_files,
-		values = lambda c:
-		[{
-			"resource_file_names": c.resource_files
-		}]
+		conditions = lambda r: bool(r.resource_files),
+		values = lambda r: [{"resource_file_names": "\n".join(r.resource_files)}]
 	),
-	"client_resources": GatedPrompt(
-		SUBMITTED_RESOURCES,
-		conditions = lambda c:
-		c.client_relevant_information,
-		values = lambda c:
-		[{
-			"external_resources": c.client_relevant_information
-		}]
-	)
-}
+	GatedPrompt(
+		CLIENT_RESOURCE_REFERENCES,
+		conditions = lambda r: bool(r.client_references),
+		values = lambda r: [{"external_resources": "\n".join(r.client_references)}]
+	),
+)
