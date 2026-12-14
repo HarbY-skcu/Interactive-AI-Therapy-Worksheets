@@ -1,12 +1,15 @@
+import json
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, UploadFile, Depends
+from fastapi import APIRouter, UploadFile, Depends, Form, HTTPException, File
 from dotenvx import load_dotenv
-from typing import Annotated
+from typing import Annotated, List
 
+from pydantic import ValidationError
 from starlette import status
 
 from backend.domain.Ports.storage_system import StorageSystem
+from backend.models.api_schemas.worksheet_questions_and_rules import Topics
 from backend.models.domain_models.storage_item import Template
 
 worksheet_router = APIRouter(
@@ -23,6 +26,14 @@ def connect_to_database():
 
 def create_image_renderer():
 	...
+
+def parse_topics(
+	topics: Annotated[str, Form()]
+)-> Topics:
+	try:
+			return Topics.model_validate_json(topics)
+	except ValidationError as e:
+			raise HTTPException(status_code=422, detail=json.loads(e.json()))
 
 @worksheet_router.post(
 	"/worksheet/new-template",
@@ -56,9 +67,20 @@ async def submit_new_template(
 	}
 
 @worksheet_router.post(
-	"/worksheet/questions",
+	"/worksheet/topics",
 	status_code = status.HTTP_200_OK,
 )
-async def submit_new_question(
-	file: UploadFile,
-)
+async def submit_topics(
+	topics: Annotated[Topics, Depends(parse_topics)],
+	session_notes: Annotated[List[UploadFile] | None, File()] = None,
+	reference_documents: Annotated[List[UploadFile] | None, File()] = None,
+	prompt_creator: Annotated[] = None,
+):
+	if session_notes is None:
+		session_notes = []
+	if reference_documents is None:
+		reference_documents = []
+
+	list_of_topics = topics.topics
+
+	# service: create prompt from each topic, and their respective rules
