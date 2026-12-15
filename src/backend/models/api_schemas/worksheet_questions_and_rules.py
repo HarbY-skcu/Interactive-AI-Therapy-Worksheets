@@ -11,7 +11,7 @@ class Rules(Base):
 
 	# if interactive, these rules apply
 	interaction_limit: int = 3
-	draw_from_previous_answers: bool = False
+	draw_from_previous_questions: bool = False
 
 	model_config = ConfigDict(
 		strict=True,
@@ -28,14 +28,16 @@ class Topic(Base):
 	)
 
 class Resources(Base):
+	templates: List[UploadFile] | None = None
 	external_resources: List[str] | None = None
+	reference_resources: List[UploadFile] | None = None
 
 	model_config = ConfigDict(
 		strict=True,
 		extra="forbid"
 	)
 
-class Topics(Base):
+class TopicsWithResources(Base):
 	topics: List[Topic]
 	resources: Resources
 

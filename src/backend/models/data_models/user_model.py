@@ -11,6 +11,8 @@ from backend.domain.service.check_input_service import (
   check_user_id
 )
 
+from backend.models.data_models.generation_job_model import GenerationJob
+
 class User(Base):
   __tablename__ = 'user_information'
   __table_args__ = (
@@ -35,6 +37,10 @@ class User(Base):
     primary_key=True,
     unique = True,
     nullable = False,
+  )
+
+  worksheets: Mapped[List["GenerationJob"]] = relationship(
+    back_populates = "user"
   )
 
   @validates("user_type")
