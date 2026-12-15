@@ -16,6 +16,10 @@ class Item:
 
 @dataclass(frozen=True)
 class Template(Item):
+	template_id: str
+	template_name: str
+	template_url: str
+	owner_id: str
+	time_created: datetime
 	thumbnail_url: str
-	description: str = ""
-
+	description: str | None = None

@@ -31,14 +31,18 @@ def connect_to_database():
 def create_image_renderer():
 	...
 
+# outputs the user id of the token recieved at the end point
+def authentication() -> str:
+	...
+
 def create_prompt_builder() -> PromptBuilder:
 	...
 
 def parse_topics(
-	topics: Annotated[str, Form()]
+	payload: Annotated[str, Form()]
 )-> TopicsWithResources:
 	try:
-			return TopicsWithResources.model_validate_json(topics)
+			return TopicsWithResources.model_validate_json(payload)
 	except ValidationError as e:
 			raise HTTPException(status_code=422, detail=json.loads(e.json()))
 
@@ -47,6 +51,7 @@ def parse_topics(
 	status_code = status.HTTP_201_CREATED,
 )
 async def submit_new_template(
+	user_id: Annotated[None, Depends(authentication)],
 	file: UploadFile,
 	file_storage: Annotated[StorageSystem, Depends(connect_to_storage_system)],
 	db: Annotated[None, Depends(connect_to_database)],
@@ -56,17 +61,21 @@ async def submit_new_template(
 	thumbnail = thumbnail_renderer.generate_thumbnail(file.file)
 	new_thumbnail_url = await asyncio.create_task(file_storage.store_item(thumbnail, file.filename + ".jpg"))
 
-	new_item = Template(
-		item_name = file.filename,
-		item_url = new_item_url,
+	template_id = uuid.uuid4()
+	new_template = Template(
+		template_id = template_id,
+		template_name = file.filename,
+		template_url = new_item_url,
+		owner_id = user_id,
 		thumbnail_url = new_thumbnail_url,
 		time_created = datetime.now(tz=timezone.utc),
 	)
-	await db.add_new_template(new_item)
-	if new_item.description:
+	await db.add_new_template(new_template)
+	if new_template.description:
 		await db.add_new_description(
-			new_item.item_name,
-			new_item.description
+			new_template.template_id,
+			new_template.template_name,
+			new_template.description
 		)
 
 	return {
@@ -75,25 +84,28 @@ async def submit_new_template(
 
 @worksheet_router.post(
 	"/topics",
-	status_code = status.HTTP_201_ACCEPTED,
+	status_code = status.HTTP_201_CREATED,
 )
 async def submit_topics_with_resources(
 	topics_with_resources: Annotated[TopicsWithResources, Depends(parse_topics)],
 	file_storage: Annotated[StorageSystem, Depends(connect_to_storage_system)],
 	db: Annotated[None, Depends(connect_to_database)],
 	prompt_creator: Annotated[PromptBuilder, Depends(create_prompt_builder)],
-	client_observable_references: Annotated[List[str] | None, str()] = None,
 	reference_documents: Annotated[List[UploadFile] | None, File()] = None,
 ):
-	if client_observable_references is None:
-		client_observable_references = []
 	if reference_documents is None:
-		reference_documents = []
+		reference_documents_names = []
+	else:
+		reference_documents_names = [doc.filename for doc in reference_documents]
+
 
 	job_id = uuid.uuid4()
 
 	topic_list = convert_topics_to_list(topics_with_resources.topics) # service
-	resources = format_resources(topics_with_resources.resources) # service
+	resources = format_resources(
+		topics_with_resources.resources,
+		reference_documents_names
+	) # service
 
 	topic_prompts = configure_topic_prompts(topic_list) # service
 	resource_prompts = configure_resource_prompts(resources) # service
@@ -107,7 +119,7 @@ async def submit_topics_with_resources(
 
 	file_keys = list()
 	for item in reference_documents:
-		file_key = f"jobs/{job_id}/reference_documents/{item.file.name}.pdf"
+		file_key = f"jobs/{job_id}/reference_documents/{item.filename}"
 		file_keys.append(file_key)
 		await asyncio.create_task(file_storage.store_item(item.file, file_key))
 
@@ -117,7 +129,7 @@ async def submit_topics_with_resources(
 			user_id = user.id,
 			prompt_key = prompt_key,
 			upload_keys = file_keys,
-			external_resources = client_observable_references,
+			external_resources = resources.external_resources,
 			created_at = datetime.now(tz=timezone.utc),
 		)
 	)

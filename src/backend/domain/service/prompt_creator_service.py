@@ -1,7 +1,8 @@
 from typing import Sequence, List
 
 from backend.models.domain_models.prompt_templates import GatedPrompt, ResolvedPrompt, CompletedPrompt, T
-
+from backend.models.api_schemas.worksheet_questions_and_rules import Topic
+from backend.models.domain_models.worksheet_topics import WorksheetResources, Topic as TopicData, Rules
 
 def resolve_gated_prompts(
 	config: T,
@@ -38,3 +39,27 @@ class PromptBuilder:
 			)
 		)
 
+
+def convert_topics_to_list(
+	topics: List[Topic]
+) -> List[TopicData]:
+	list_of_topics = list()
+	for topic in topics:
+		rule = Rules(
+			number_of_questions = topic.rules.number_of_questions,
+			topic_overlap = topic.rules.topic_overlap,
+			interactivity =topic.rules.interactivity,
+			interaction_limit =topic.rules.interaction_limit,
+			draw_from_previous_questions = topic.rules.draw_from_previous_questions
+		)
+		list_of_topics.append(
+			TopicData(
+				description = topic.description,
+				rules = rule
+			)
+		)
+	return list_of_topics
+
+def format_resources(
+
+)

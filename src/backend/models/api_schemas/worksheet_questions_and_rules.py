@@ -1,4 +1,4 @@
-from fastapi import UploadFile
+from uuid import UUID
 from pydantic import ConfigDict
 from typing import List
 
@@ -28,9 +28,8 @@ class Topic(Base):
 	)
 
 class Resources(Base):
-	templates: List[UploadFile] | None = None
+	template_ids: List[UUID] | None = None
 	external_resources: List[str] | None = None
-	reference_resources: List[UploadFile] | None = None
 
 	model_config = ConfigDict(
 		strict=True,

@@ -1,11 +1,10 @@
 from datetime import datetime
-
-from sqlalchemy import String, DateTime, ForeignKey, CheckConstraint, JSON, Uuid
-from sqlalchemy.orm import Mapped, mapped_column, relationship
 from uuid import UUID, uuid4
 
+from sqlalchemy import String, DateTime, ForeignKey, CheckConstraint, JSON, Uuid, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from backend.models.data_models.base_model import Base
-from backend.models.data_models.user_model import User
 
 class GenerationJob(Base):
 	__tablename__ = "generation_jobs"
@@ -21,9 +20,11 @@ class GenerationJob(Base):
 		primary_key=True,
 		default=uuid4
 	)
-	user_id: Mapped[str] = mapped_column(
-		ForeignKey("user_information.user_id"),
+	user_id: Mapped[UUID] = mapped_column(
+		Uuid(),
+		ForeignKey("user_information.user_id", ondelete="CASCADE"),
 		nullable=False,
+		index=True
 	)
 	status: Mapped[str] = mapped_column(
 		String(16),
@@ -46,9 +47,10 @@ class GenerationJob(Base):
 	)
 	created_at: Mapped[datetime] = mapped_column(
 		DateTime(timezone=True),
-		nullable=False
+		nullable=False,
+		server_default=func.now()
 	)
 
 	user: Mapped["User"] = relationship(
-		backpopulates="worksheets"
+		back_populates="jobs"
 	)
