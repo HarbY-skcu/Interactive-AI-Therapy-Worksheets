@@ -3,7 +3,7 @@ import os
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator, Dict
 
-from fastapi import APIRouter, Request
+from fastapi import FastAPI, Request
 
 from backend.domain.Ports.repository import CheckLoginRepository
 from backend.infrastructure.repository.async_postgres_db import AsyncPostgresDatabase
@@ -11,7 +11,7 @@ from backend.infrastructure.repository.async_postgres_db import AsyncPostgresDat
 
 @asynccontextmanager
 async def item_lifespan(
-  router: APIRouter,
+  app: FastAPI,
 ) -> AsyncGenerator[Dict[str, AsyncPostgresDatabase], None]:
   """Open the database for the app's lifetime.
 

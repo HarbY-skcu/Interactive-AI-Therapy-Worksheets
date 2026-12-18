@@ -39,7 +39,7 @@ RESOURCE_RULES: tuple[GatedPrompt[WorksheetResources], ...] = (
 	GatedPrompt(
 		TEMPLATE_INSTRUCTIONS,
 		conditions = lambda r: bool(r.template_name),
-		values = lambda r: [{"template_name": r.template_name}]
+		values = lambda r: [{"template_id": r.template_id}]
 	),
 	GatedPrompt(
 		SUBMITTED_RESOURCES,

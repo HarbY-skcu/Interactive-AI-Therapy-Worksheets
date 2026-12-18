@@ -7,6 +7,7 @@ from _pytest.monkeypatch import MonkeyPatch
 from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
+from backend.presentation.database_lifespan import item_lifespan
 from fastapi.testclient import TestClient
 from typing import Generator
 
@@ -27,7 +28,7 @@ def register_router(
   monkeypatch.setenv("DATABASE_URL", postgres_url)
   monkeypatch.setenv("SECRET_KEY", "test_secret_key")
   monkeypatch.setenv("PWD_ENCRYPTION_ALGORITHM", "HS256")
-  test_app = FastAPI()
+  test_app = FastAPI(lifespan=item_lifespan)
   register_validation_handlers(test_app)
   test_app.include_router(account_maker_router)
   with TestClient(test_app) as client:
@@ -85,7 +86,7 @@ def register_app_without_db(
   monkeypatch.setenv("SECRET_KEY", "test_secret_key")
   monkeypatch.setenv("PWD_ENCRYPTION_ALGORITHM", "HS256")
 
-  test_app = FastAPI()
+  test_app = FastAPI(lifespan=item_lifespan)
   register_validation_handlers(test_app)
   test_app.include_router(account_maker_router)
 

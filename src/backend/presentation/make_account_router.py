@@ -12,9 +12,9 @@ from backend.domain.Ports.repository import CheckLoginRepository
 from backend.infrastructure.encrypters.basic_encrypter import BasicJWTEncrypter
 from backend.domain.service.authorization_service import TOKEN_TTL
 from backend.models.api_schemas.registration_and_login import RegisterRequest, RegisterResponse
-from backend.presentation.database_lifespan import get_database, item_lifespan
+from backend.presentation.database_lifespan import get_database
 
-account_maker_router = APIRouter(lifespan = item_lifespan)
+account_maker_router = APIRouter()
 dotenvx.load_dotenv("src/backend/config.env")
 
 def get_encrypter() -> Encrypter:

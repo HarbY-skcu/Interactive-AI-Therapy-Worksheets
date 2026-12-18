@@ -1,12 +1,14 @@
 from dataclasses import dataclass
 from datetime import datetime
-from typing import runtime_checkable, Protocol
+from types import TracebackType
+from typing import runtime_checkable, Protocol, Self
 
 
 @runtime_checkable
 class UploadableStream(Protocol):
 	def read(self, size: int = -1, /) -> bytes:
 		...
+
 
 @dataclass(frozen=True)
 class Item:
@@ -23,3 +25,9 @@ class Template(Item):
 	time_created: datetime
 	thumbnail_url: str
 	description: str | None = None
+
+@dataclass(frozen=True)
+class TemplateDescription(Item):
+	template_id: str
+	template_name: str
+	template_description: str

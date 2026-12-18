@@ -8,22 +8,21 @@ from dotenvx import load_dotenv
 from typing import Annotated, List
 
 from pydantic import ValidationError
-from sqlalchemy.sql.functions import user
 from starlette import status
 
+from backend.domain.service.text_to_file_service import turn_prompt_into_file
 from backend.domain.Ports.storage_system import StorageSystem
-from backend.domain.service.prompt_creator import PromptBuilder
+from backend.domain.service.prompt_creator_service import PromptBuilder, map_to_topics, map_to_resources, \
+	resolve_worksheet_prompts
 from backend.models.api_schemas.worksheet_questions_and_rules import TopicsWithResources
 from backend.models.domain_models.storage_item import Template
+from backend.presentation.storage_lifespan import connect_to_storage_system
 
 worksheet_router = APIRouter(
 	prefix = "/worksheet",
 )
 
 load_dotenv("../config.env")
-
-def connect_to_storage_system() -> StorageSystem:
-	...
 
 def connect_to_database():
 	...
@@ -72,7 +71,7 @@ async def submit_new_template(
 	)
 	await db.add_new_template(new_template)
 	if new_template.description:
-		await db.add_new_description(
+		await db.add_new_template_description(
 			new_template.template_id,
 			new_template.template_name,
 			new_template.description
@@ -91,45 +90,48 @@ async def submit_topics_with_resources(
 	file_storage: Annotated[StorageSystem, Depends(connect_to_storage_system)],
 	db: Annotated[None, Depends(connect_to_database)],
 	prompt_creator: Annotated[PromptBuilder, Depends(create_prompt_builder)],
+	user_id: Annotated[str, Depends(authentication)],
 	reference_documents: Annotated[List[UploadFile] | None, File()] = None,
 ):
-	if reference_documents is None:
-		reference_documents_names = []
-	else:
-		reference_documents_names = [doc.filename for doc in reference_documents]
+	reference_documents = reference_documents or []
+	reference_documents_names = [doc.filename for doc in reference_documents]
 
 
 	job_id = uuid.uuid4()
 
-	topic_list = convert_topics_to_list(topics_with_resources.topics) # service
-	resources = format_resources(
+	topic_list = list()
+	for topic in topics_with_resources.topics:
+		topic_list.append(
+			map_to_topics(topic)
+		)
+	template_id = topics_with_resources.resources.template_id
+	template_name = await db.get_template_name(str(template_id)) if template_id else None
+	resources = map_to_resources(
 		topics_with_resources.resources,
-		reference_documents_names
-	) # service
+		tuple(reference_documents_names),
+		template_name,
+	)
 
-	topic_prompts = configure_topic_prompts(topic_list) # service
-	resource_prompts = configure_resource_prompts(resources) # service
-
-	resolved_prompts = resolve_gated_prompts(topic_prompts + resource_prompts) # service
-	complete_prompt = prompt_creator.build(resolved_prompts)
+	resolved_prompts = resolve_worksheet_prompts(topic_list, resources) # service
+	completed_prompt = prompt_creator.build(resolved_prompts)
 
 	prompt_key = f"jobs/{job_id}/prompt.txt"
-	prompt_file = make_prompt_into_file(complete_prompt) # service
-	await asyncio.create_task(file_storage.store_item(prompt_file, prompt_key))
+	with turn_prompt_into_file(completed_prompt) as prompt_file: # service
+		await asyncio.create_task(file_storage.store_item(prompt_file, prompt_key))
 
 	file_keys = list()
 	for item in reference_documents:
 		file_key = f"jobs/{job_id}/reference_documents/{item.filename}"
-		file_keys.append(file_key)
 		await asyncio.create_task(file_storage.store_item(item.file, file_key))
+		file_keys.append(file_key)
 
 	await asyncio.create_task(
 		db.create_new_job(
 			job_id = job_id,
-			user_id = user.id,
+			user_id = user_id,
 			prompt_key = prompt_key,
 			upload_keys = file_keys,
-			external_resources = resources.external_resources,
+			external_resources = resources.client_references,
 			created_at = datetime.now(tz=timezone.utc),
 		)
 	)

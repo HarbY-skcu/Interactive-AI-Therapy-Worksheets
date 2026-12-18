@@ -16,6 +16,6 @@ class Topic:
 @dataclass(frozen=True)
 class WorksheetResources:
 	template_name: str | None = None
-	resource_files: tuple[str, ...] = ()
-	client_references: tuple[str, ...] = ()
+	resource_files: tuple[str | None, ...] = ()
+	client_references: tuple[str | None, ...] = ()
 

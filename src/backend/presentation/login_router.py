@@ -12,9 +12,9 @@ from backend.domain.Ports.repository import CheckLoginRepository
 from backend.domain.service.authorization_service import TOKEN_TTL
 from backend.infrastructure.encrypters.basic_encrypter import BasicJWTEncrypter
 from backend.models.api_schemas.registration_and_login import LoginRequest
-from backend.presentation.database_lifespan import get_database, item_lifespan
+from backend.presentation.database_lifespan import get_database
 
-login_router = APIRouter(lifespan = item_lifespan)
+login_router = APIRouter()
 
 load_dotenvx("config.env")
 SECRET_KEY = os.getenv('SECRET_KEY')

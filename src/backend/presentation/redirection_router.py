@@ -10,9 +10,9 @@ from starlette import status
 from starlette.responses import RedirectResponse
 
 from backend.domain.Ports.repository import CredentialsRepository
-from backend.presentation.database_lifespan import get_database, item_lifespan
+from backend.presentation.database_lifespan import get_database
 
-redirection_router = APIRouter(lifespan=item_lifespan)
+redirection_router = APIRouter()
 
 async def authorization(
 	credential_db: Annotated[CredentialsRepository, Depends(get_database)],
